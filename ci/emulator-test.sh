@@ -46,12 +46,31 @@ adb shell input tap 540 1921; sleep 1.2; shot 03b_after_ball_tap
 python3 ci/ui.py has "Today" || { echo "::error::scroll-to-top button did not return to the top"; fail=1; }
 sleep 2; shot 03c_settled_blur
 python3 ci/ui.py has "Folders" || { echo "::error::bottom bar did not come back after scrolling stopped"; fail=1; }
+# press feedback (round highlight) and the long-press label on the top pill
+PM=$(python3 ci/ui.py hasdesc "More options"); echo "$PM"
+PX=$(echo "$PM" | awk '{print $4}'); PY=$(echo "$PM" | awk '{print $5}')
+if [ -n "$PX" ]; then
+  adb shell input swipe $PX $PY $PX $PY 2300 &
+  sleep 0.25; shot p1_press_highlight
+  sleep 1.0; shot p2_long_press_label
+  wait; sleep 1
+fi
 python3 ci/ui.py desc "More options" ; sleep 1; shot 04_overflow; adb shell input keyevent KEYCODE_BACK
 python3 ci/ui.py text "Favorites"; sleep 2; shot 05_favorites
 python3 ci/ui.py text "Recent"; sleep 2; shot 06_recent
 python3 ci/ui.py text "Folders"; sleep 2; python3 ci/ui.py text "Download"; sleep 3; shot 07_inside_folder
 adb shell input keyevent KEYCODE_BACK; sleep 1
-python3 ci/ui.py desc "Settings"; sleep 3; shot 08_settings
+python3 ci/ui.py desc "Settings"; sleep 3; shot 08_settings_expanded
+python3 ci/ui.py hasdesc "Back" || { echo "::error::settings back button missing"; fail=1; }
+swipe() { adb shell input swipe 540 $1 540 $2 $3; sleep 0.9; }
+swipe 1700 1450 600; shot 08a_settings_collapsing
+swipe 1700 1200 700; shot 08b_settings_collapsed
+swipe 1700 700 700;  shot 08c_settings_content_under_bar
+swipe 700 1900 500;  shot 08d_settings_back_down
+swipe 700 1900 500;  shot 08e_settings_top_again
+python3 ci/ui.py desc "Back"; sleep 1.5
+python3 ci/ui.py has "Folders" || { echo "::error::back from settings did not return"; fail=1; }
+python3 ci/ui.py desc "Settings"; sleep 2
 adb shell input keyevent KEYCODE_BACK; sleep 1
 
 check_open() { # name, viewintent args...
@@ -78,7 +97,10 @@ need hasdesc "Information"
 python3 ci/ui.py desc "Add to favorites"; sleep 1; shot v4_after_favorite
 python3 ci/ui.py desc "Information"; sleep 1; shot v5_info_dialog
 need has "OK"; python3 ci/ui.py text "OK"; sleep 1
-python3 ci/ui.py desc "Quick Tools"; sleep 1.5; shot v6_quick_tools
+python3 ci/ui.py desc "Quick Tools"; sleep 1.5; shot v6_quick_tools_grid
+need hasdesc "Larger text"
+python3 ci/ui.py desc "Larger text"; python3 ci/ui.py desc "Larger text"; sleep 1; shot v6b_after_larger_text
+need hasdesc "Larger text"
 adb shell input keyevent KEYCODE_BACK; sleep 1
 python3 ci/ui.py desc "Reload"; sleep 2; shot v7_after_reload
 need hasdesc "Information"
@@ -120,6 +142,7 @@ wait; sleep 1.5
 python3 ci/ui.py text "Folders"; sleep 2; shot 09c_dark_folders
 python3 ci/ui.py text "Favorites"; sleep 2; shot 09d_dark_favorites
 python3 ci/ui.py desc "Settings"; sleep 2; shot 09e_dark_settings
+adb shell input swipe 540 1700 540 1100 700; sleep 1; shot 09e2_dark_settings_scrolled
 adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell am start -a android.intent.action.VIEW -d file:///sdcard/Download/github-git-cheat-sheet.md -t text/markdown >/dev/null
 sleep 1; shot 09f_dark_viewer_controls
