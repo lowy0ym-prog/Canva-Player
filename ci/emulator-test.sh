@@ -68,6 +68,9 @@ swipe 1700 1200 700; shot 08b_settings_collapsed
 swipe 1700 700 700;  shot 08c_settings_content_under_bar
 swipe 700 1900 500;  shot 08d_settings_back_down
 swipe 700 1900 500;  shot 08e_settings_top_again
+python3 ci/ui.py text "Keep screen on"; sleep 1; shot 08f_switch_toggled
+python3 ci/ui.py text "Dark"; sleep 2; shot 08g_theme_dark_chosen
+python3 ci/ui.py text "Follow system"; sleep 2
 python3 ci/ui.py desc "Back"; sleep 1.5
 python3 ci/ui.py has "Folders" || { echo "::error::back from settings did not return"; fail=1; }
 python3 ci/ui.py desc "Settings"; sleep 2
@@ -139,14 +142,22 @@ python3 ci/ui.py text "All"; sleep 6; shot 09_dark_all
 adb shell input swipe 540 1500 540 1000 2500 &
 sleep 1.4; shot 09b_dark_scrolling
 wait; sleep 1.5
+PMD=$(python3 ci/ui.py hasdesc "More options"); DX=$(echo "$PMD" | awk '{print $4}'); DY=$(echo "$PMD" | awk '{print $5}')
+if [ -n "$DX" ]; then
+  adb shell input swipe $DX $DY $DX $DY 1500; shot 09b2_dark_long_press_label; sleep 1.5
+  python3 ci/ui.py desc "More options"; sleep 1; shot 09b3_dark_popup; adb shell input keyevent KEYCODE_BACK; sleep 1
+fi
 python3 ci/ui.py text "Folders"; sleep 2; shot 09c_dark_folders
 python3 ci/ui.py text "Favorites"; sleep 2; shot 09d_dark_favorites
 python3 ci/ui.py desc "Settings"; sleep 2; shot 09e_dark_settings
 adb shell input swipe 540 1700 540 1100 700; sleep 1; shot 09e2_dark_settings_scrolled
+python3 ci/ui.py text "Keep screen on"; sleep 1; shot 09e3_dark_switch
 adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell am start -a android.intent.action.VIEW -d file:///sdcard/Download/github-git-cheat-sheet.md -t text/markdown >/dev/null
 sleep 1; shot 09f_dark_viewer_controls
 sleep 4; python3 ci/ui.py text "GOT IT"; adb shell input tap 540 1100; sleep 1; shot 09g_dark_viewer_tap
+python3 ci/ui.py desc "Quick Tools"; sleep 1.5; shot 09h_dark_quick_tools
+adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell cmd uimode night no
 
