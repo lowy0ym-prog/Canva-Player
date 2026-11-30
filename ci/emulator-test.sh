@@ -4,6 +4,7 @@ PKG=com.canvaplayer.app
 OUT=shots; mkdir -p $OUT
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
 fail=0
+sel() { python3 ci/ui.py "$@" || { echo "::error::check failed: $*"; fail=1; }; }
 adb install -r app.apk || exit 1
 adb shell mkdir -p /sdcard/Download /sdcard/Documents/Notes
 adb push ci-samples/. /sdcard/Download/
@@ -57,9 +58,32 @@ if [ -n "$PX" ]; then
 fi
 python3 ci/ui.py desc "More options" ; sleep 1; shot 04_overflow; adb shell input keyevent KEYCODE_BACK
 python3 ci/ui.py text "Favorites"; sleep 2; shot 05_favorites
+sel has "Browse all files"
 python3 ci/ui.py text "Recent"; sleep 2; shot 06_recent
+sel has "Browse all files"
+python3 ci/ui.py text "Browse all files"; sleep 3; shot 06b_empty_button_goes_to_all
+sel has "Today"
 python3 ci/ui.py text "Folders"; sleep 2; python3 ci/ui.py text "Download"; sleep 3; shot 07_inside_folder
 adb shell input keyevent KEYCODE_BACK; sleep 1
+# multi-select: touch and hold a tile, pick another, hide dialog, select all, back out, favorite
+python3 ci/ui.py text "All"; sleep 4
+adb shell input swipe 135 650 135 650 1300; sleep 1.5; shot s1_selection_started
+sel has "1 selected"; sel has "Favorite"; sel hasdesc "Cancel selection"
+adb shell input tap 405 650; sleep 1; shot s2_two_selected
+sel has "2 selected"
+python3 ci/ui.py text "Hide"; sleep 1.2; shot s3_hide_confirm
+sel has "Hide 2 files?"
+python3 ci/ui.py text "Cancel"; sleep 1
+python3 ci/ui.py desc "Select all"; sleep 1; shot s4_all_selected
+sel has "None"
+adb shell input keyevent KEYCODE_BACK; sleep 1; shot s5_selection_left
+sel absentdesc "Cancel selection"; sel has "Folders"
+adb shell input swipe 135 650 135 650 1300; sleep 1.5
+python3 ci/ui.py text "Favorite"; sleep 1.5
+sel absentdesc "Cancel selection"
+python3 ci/ui.py text "Favorites"; sleep 2; shot s6_favorite_added
+sel absent "Browse all files"
+python3 ci/ui.py text "Folders"; sleep 1
 python3 ci/ui.py desc "Settings"; sleep 3; shot 08_settings_expanded
 python3 ci/ui.py hasdesc "Back" || { echo "::error::settings back button missing"; fail=1; }
 swipe() { adb shell input swipe 540 $1 540 $2 $3; sleep 0.9; }
@@ -147,6 +171,11 @@ if [ -n "$DX" ]; then
   adb shell input swipe $DX $DY $DX $DY 1500; shot 09b2_dark_long_press_label; sleep 1.5
   python3 ci/ui.py desc "More options"; sleep 1; shot 09b3_dark_popup; adb shell input keyevent KEYCODE_BACK; sleep 1
 fi
+python3 ci/ui.py text "All"; sleep 3
+adb shell input swipe 135 650 135 650 1300; sleep 1.5; shot 09s1_dark_selection
+sel has "1 selected"
+adb shell input keyevent KEYCODE_BACK; sleep 1
+python3 ci/ui.py text "Favorites"; sleep 2; shot 09s2_dark_favorites_with_items
 python3 ci/ui.py text "Folders"; sleep 2; shot 09c_dark_folders
 python3 ci/ui.py text "Favorites"; sleep 2; shot 09d_dark_favorites
 python3 ci/ui.py desc "Settings"; sleep 2; shot 09e_dark_settings
