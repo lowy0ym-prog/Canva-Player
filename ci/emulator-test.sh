@@ -65,19 +65,36 @@ python3 ci/ui.py text "Browse all files"; sleep 3; shot 06b_empty_button_goes_to
 sel has "Today"
 python3 ci/ui.py text "Folders"; sleep 2; python3 ci/ui.py text "Download"; sleep 3; shot 07_inside_folder
 adb shell input keyevent KEYCODE_BACK; sleep 1
-# multi-select: touch and hold a tile, pick another, hide dialog, select all, back out, favorite
+# multi-select: touch and hold a tile, pick another, hide dialog, select all/none, drag-select, share, favorite
 python3 ci/ui.py text "All"; sleep 4
 adb shell input swipe 135 650 135 650 1300; sleep 1.5; shot s1_selection_started
-sel has "1 selected"; sel has "Favorite"; sel hasdesc "Cancel selection"
+sel has "1"; sel has "Favorite"; sel has "Share"; sel hasdesc "Cancel selection"
 adb shell input tap 405 650; sleep 1; shot s2_two_selected
-sel has "2 selected"
+sel has "2"
 python3 ci/ui.py text "Hide"; sleep 1.2; shot s3_hide_confirm
 sel has "Hide 2 files?"
 python3 ci/ui.py text "Cancel"; sleep 1
 python3 ci/ui.py desc "Select all"; sleep 1; shot s4_all_selected
-sel has "None"
+sel absent "2"
+python3 ci/ui.py desc "Select all"; sleep 1; shot s4b_none_selected
+sel has "Select items"
+# touch-hold then drag across tiles: everything in between gets selected
+adb shell "input motionevent DOWN 135 650; sleep 1.3; input motionevent MOVE 405 650; input motionevent MOVE 675 650; input motionevent MOVE 945 650; input motionevent MOVE 945 900; input motionevent MOVE 675 1150"
+sleep 0.5; shot s7_dragging
+adb shell input motionevent UP 675 1150; sleep 1; shot s8_drag_released
+sel absent "1"; sel absent "Select items"
+# second drag that runs into the bottom edge: the list must scroll and keep selecting
+adb shell "input motionevent DOWN 135 1500; sleep 1.3; input motionevent MOVE 400 1700; input motionevent MOVE 400 2050"
+sleep 2.5; shot s9_drag_autoscroll
+adb shell input motionevent UP 400 2050; sleep 1
 adb shell input keyevent KEYCODE_BACK; sleep 1; shot s5_selection_left
 sel absentdesc "Cancel selection"; sel has "Folders"
+# share chooser
+adb shell input swipe 135 650 135 650 1300; sleep 1.5
+python3 ci/ui.py text "Share"; sleep 2.5; shot s10_share_chooser
+adb shell input keyevent KEYCODE_BACK; sleep 1
+adb shell input keyevent KEYCODE_BACK; sleep 1
+sel absentdesc "Cancel selection"
 adb shell input swipe 135 650 135 650 1300; sleep 1.5
 python3 ci/ui.py text "Favorite"; sleep 1.5
 sel absentdesc "Cancel selection"
@@ -173,7 +190,9 @@ if [ -n "$DX" ]; then
 fi
 python3 ci/ui.py text "All"; sleep 3
 adb shell input swipe 135 650 135 650 1300; sleep 1.5; shot 09s1_dark_selection
-sel has "1 selected"
+sel has "1"
+python3 ci/ui.py text "Hide"; sleep 1.2; shot 09s3_dark_dialog
+python3 ci/ui.py text "Cancel"; sleep 1
 adb shell input keyevent KEYCODE_BACK; sleep 1
 python3 ci/ui.py text "Favorites"; sleep 2; shot 09s2_dark_favorites_with_items
 python3 ci/ui.py text "Folders"; sleep 2; shot 09c_dark_folders
