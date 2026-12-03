@@ -4,6 +4,14 @@ PKG=com.canvaplayer.app
 OUT=shots; mkdir -p $OUT
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
 fail=0
+# hold a finger on a control, take a screenshot of its pressed look, then cancel (so nothing is clicked)
+hold() { # $1 = text|desc  $2 = label  $3 = shot name
+  local kind=center; [ "$1" = desc ] && kind=centerdesc
+  local P; P=$(python3 ci/ui.py $kind "$2") || { echo "::error::cannot press '$2' (not on screen)"; fail=1; return; }
+  local X=${P% *} Y=${P#* }
+  adb shell input motionevent DOWN $X $Y; sleep 0.7; shot "$3"
+  adb shell input motionevent CANCEL $X $Y; sleep 0.6
+}
 sel() { python3 ci/ui.py "$@" || { echo "::error::check failed: $*"; fail=1; }; }
 adb install -r app.apk || exit 1
 adb shell mkdir -p /sdcard/Download /sdcard/Documents/Notes
@@ -56,7 +64,7 @@ if [ -n "$PX" ]; then
   sleep 1.0; shot p2_long_press_label
   wait; sleep 1
 fi
-python3 ci/ui.py desc "More options" ; sleep 1; shot 04_overflow; adb shell input keyevent KEYCODE_BACK
+python3 ci/ui.py desc "More options" ; sleep 1; shot 04_overflow; hold text "Sort by" h8_popup_row_pressed; adb shell input keyevent KEYCODE_BACK
 python3 ci/ui.py text "Favorites"; sleep 2; shot 05_favorites
 sel has "Browse all files"
 python3 ci/ui.py text "Recent"; sleep 2; shot 06_recent
@@ -67,12 +75,20 @@ python3 ci/ui.py text "Folders"; sleep 2; python3 ci/ui.py text "Download"; slee
 adb shell input keyevent KEYCODE_BACK; sleep 1
 # multi-select: touch and hold a tile, pick another, hide dialog, select all/none, drag-select, share, favorite
 python3 ci/ui.py text "All"; sleep 4
+hold text "Favorites" h1_tab_pressed
+hold desc "Search" h2_pill_search_pressed
+hold desc "Settings" h3_pill_settings_pressed
+hold desc "More options" h4_pill_more_pressed
 adb shell input swipe 135 650 135 650 1300; sleep 1.5; shot s1_selection_started
 sel has "1"; sel has "Favorite"; sel has "Share"; sel hasdesc "Cancel selection"
 adb shell input tap 405 650; sleep 1; shot s2_two_selected
 sel has "2"
+hold text "Favorite" h5_sel_action_pressed
+hold desc "Select all" h6_sel_check_pressed
+hold desc "Cancel selection" h7_sel_cancel_pressed
 python3 ci/ui.py text "Hide"; sleep 1.2; shot s3_hide_confirm
 sel has "Hide 2 files?"
+hold text "Hide" h9_dialog_button_pressed
 python3 ci/ui.py text "Cancel"; sleep 1
 python3 ci/ui.py desc "Select all"; sleep 1; shot s4_all_selected
 sel absent "2"
@@ -103,6 +119,8 @@ sel absent "Browse all files"
 python3 ci/ui.py text "Folders"; sleep 1
 python3 ci/ui.py desc "Settings"; sleep 3; shot 08_settings_expanded
 python3 ci/ui.py hasdesc "Back" || { echo "::error::settings back button missing"; fail=1; }
+hold desc "Back" hs1_settings_back_pressed
+hold text "Dark" hs2_settings_row_pressed
 swipe() { adb shell input swipe 540 $1 540 $2 $3; sleep 0.9; }
 swipe 1700 1450 600; shot 08a_settings_collapsing
 swipe 1700 1200 700; shot 08b_settings_collapsed
@@ -137,12 +155,19 @@ sleep 4; python3 ci/ui.py text "GOT IT"; sleep 1; shot v2_viewer_auto_hidden
 need absentdesc "Information"
 adb shell input tap 540 1100; sleep 1; shot v3_viewer_tap_shows
 need hasdesc "Information"
+hold desc "Back" hv1_back_pressed
+hold desc "Reload" hv2_reload_pressed
+hold desc "Print" hv3_print_pressed
+hold desc "Add to favorites" hv4_favorite_pressed
+hold desc "Information" hv5_info_pressed
+hold desc "Quick Tools" hv6_tools_pressed
 # every button
 python3 ci/ui.py desc "Add to favorites"; sleep 1; shot v4_after_favorite
 python3 ci/ui.py desc "Information"; sleep 1; shot v5_info_dialog
 need has "OK"; python3 ci/ui.py text "OK"; sleep 1
 python3 ci/ui.py desc "Quick Tools"; sleep 1.5; shot v6_quick_tools_grid
 need hasdesc "Larger text"
+hold desc "Larger text" hv7_grid_cell_pressed
 python3 ci/ui.py desc "Larger text"; python3 ci/ui.py desc "Larger text"; sleep 1; shot v6b_after_larger_text
 need hasdesc "Larger text"
 adb shell input keyevent KEYCODE_BACK; sleep 1
@@ -189,22 +214,32 @@ if [ -n "$DX" ]; then
   python3 ci/ui.py desc "More options"; sleep 1; shot 09b3_dark_popup; adb shell input keyevent KEYCODE_BACK; sleep 1
 fi
 python3 ci/ui.py text "All"; sleep 3
+hold text "Favorites" d1_tab_pressed
+hold desc "Search" d2_pill_search_pressed
 adb shell input swipe 135 650 135 650 1300; sleep 1.5; shot 09s1_dark_selection
 sel has "1"
+hold text "Favorite" d3_sel_action_pressed
+hold desc "Cancel selection" d4_sel_cancel_pressed
 python3 ci/ui.py text "Hide"; sleep 1.2; shot 09s3_dark_dialog
+hold text "Hide" d5_dialog_button_pressed
 python3 ci/ui.py text "Cancel"; sleep 1
 adb shell input keyevent KEYCODE_BACK; sleep 1
 python3 ci/ui.py text "Favorites"; sleep 2; shot 09s2_dark_favorites_with_items
 python3 ci/ui.py text "Folders"; sleep 2; shot 09c_dark_folders
 python3 ci/ui.py text "Favorites"; sleep 2; shot 09d_dark_favorites
 python3 ci/ui.py desc "Settings"; sleep 2; shot 09e_dark_settings
+hold text "Dark" d6_settings_row_pressed
+hold desc "Back" d7_settings_back_pressed
 adb shell input swipe 540 1700 540 1100 700; sleep 1; shot 09e2_dark_settings_scrolled
 python3 ci/ui.py text "Keep screen on"; sleep 1; shot 09e3_dark_switch
 adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell am start -a android.intent.action.VIEW -d file:///sdcard/Download/github-git-cheat-sheet.md -t text/markdown >/dev/null
 sleep 1; shot 09f_dark_viewer_controls
+hold desc "Back" d8_viewer_back_pressed
+hold desc "Information" d9_viewer_info_pressed
 sleep 4; python3 ci/ui.py text "GOT IT"; adb shell input tap 540 1100; sleep 1; shot 09g_dark_viewer_tap
 python3 ci/ui.py desc "Quick Tools"; sleep 1.5; shot 09h_dark_quick_tools
+hold desc "Larger text" d10_grid_cell_pressed
 adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell cmd uimode night no

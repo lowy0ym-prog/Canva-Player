@@ -23,6 +23,10 @@ if __name__=="__main__":
     if k in ("has","hasdesc"):
         pt = find(text=v) if k=="has" else find(desc=v)
         print("PRESENT" if pt else "ABSENT", v, pt[0] if pt else "", pt[1] if pt else ""); sys.exit(0 if pt else 1)
+    if k in ("center","centerdesc"):
+        pt = find(text=v) if k=="center" else find(desc=v)
+        if not pt: sys.exit(1)
+        print(pt[0], pt[1]); sys.exit(0)
     if k in ("absent","absentdesc"):
         ok = present(text=v) if k=="absent" else present(desc=v)
         print("STILL THERE" if ok else "ABSENT", v); sys.exit(1 if ok else 0)
