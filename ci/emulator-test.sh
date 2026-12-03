@@ -235,9 +235,9 @@ python3 ci/ui.py text "Keep screen on"; sleep 1; shot 09e3_dark_switch
 adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell am start -a android.intent.action.VIEW -d file:///sdcard/Download/github-git-cheat-sheet.md -t text/markdown >/dev/null
 sleep 1; shot 09f_dark_viewer_controls
+sleep 4; python3 ci/ui.py text "GOT IT"; adb shell input tap 540 1100; sleep 1; shot 09g_dark_viewer_tap
 hold desc "Back" d8_viewer_back_pressed
 hold desc "Information" d9_viewer_info_pressed
-sleep 4; python3 ci/ui.py text "GOT IT"; adb shell input tap 540 1100; sleep 1; shot 09g_dark_viewer_tap
 python3 ci/ui.py desc "Quick Tools"; sleep 1.5; shot 09h_dark_quick_tools
 hold desc "Larger text" d10_grid_cell_pressed
 adb shell input keyevent KEYCODE_BACK; sleep 1
