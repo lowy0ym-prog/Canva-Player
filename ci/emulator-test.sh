@@ -71,6 +71,14 @@ python3 ci/ui.py text "Recent"; sleep 2; shot 06_recent
 sel has "Browse all files"
 python3 ci/ui.py text "Browse all files"; sleep 3; shot 06b_empty_button_goes_to_all
 sel has "Today"
+python3 ci/ui.py text "All"; sleep 3
+python3 ci/ui.py desc "Search"; sleep 1.2; shot La_search_open
+sel has "Search files"
+adb shell input text "note"; sleep 1.8; shot Lb_search_results
+adb shell input keyevent KEYCODE_BACK; sleep 0.6; adb shell input keyevent KEYCODE_BACK; sleep 1
+python3 ci/ui.py text "Folders"; sleep 2
+python3 ci/ui.py desc "More options"; sleep 1; shot Lc_folders_menu; adb shell input keyevent KEYCODE_BACK; sleep 1
+python3 ci/ui.py text "All"; sleep 3
 python3 ci/ui.py text "Folders"; sleep 2; python3 ci/ui.py text "Download"; sleep 3; shot 07_inside_folder
 adb shell input keyevent KEYCODE_BACK; sleep 1
 # multi-select: touch and hold a tile, pick another, hide dialog, select all/none, drag-select, share, favorite
@@ -225,6 +233,14 @@ hold text "Hide" d5_dialog_button_pressed
 python3 ci/ui.py text "Cancel"; sleep 1
 adb shell input keyevent KEYCODE_BACK; sleep 1
 python3 ci/ui.py text "Favorites"; sleep 2; shot 09s2_dark_favorites_with_items
+python3 ci/ui.py text "All"; sleep 3
+python3 ci/ui.py desc "Search"; sleep 1.2; shot Da_search_open
+sel has "Search files"
+adb shell input text "note"; sleep 1.8; shot Db_search_results
+adb shell input keyevent KEYCODE_BACK; sleep 0.6; adb shell input keyevent KEYCODE_BACK; sleep 1
+python3 ci/ui.py text "Folders"; sleep 2
+python3 ci/ui.py desc "More options"; sleep 1; shot Dc_folders_menu; adb shell input keyevent KEYCODE_BACK; sleep 1
+python3 ci/ui.py text "All"; sleep 3
 python3 ci/ui.py text "Folders"; sleep 2; shot 09c_dark_folders
 python3 ci/ui.py text "Favorites"; sleep 2; shot 09d_dark_favorites
 python3 ci/ui.py desc "Settings"; sleep 2; shot 09e_dark_settings
