@@ -48,7 +48,7 @@ sleep 1.4; shot 03d_slow_scroll_bar_stays
 wait; sleep 1.5
 adb shell input swipe 540 300 540 2000 150; sleep 1
 # scroll chrome: slow swipe, look in the middle of it (date at the top, scroll-to-top ball, bottom bar gone)
-adb shell input swipe 540 1900 540 100 8000 &
+adb shell input swipe 200 1900 200 100 8000 &
 sleep 4.2; shot 03a_while_scrolling
 wait
 adb shell input tap 540 1921; sleep 1.2; shot 03b_after_ball_tap
