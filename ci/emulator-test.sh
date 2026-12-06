@@ -15,10 +15,10 @@ hold() { # $1 = text|desc  $2 = label  $3 = shot name
 sel() { python3 ci/ui.py "$@" || { echo "::error::check failed: $*"; fail=1; }; }
 adb install -r app.apk || exit 1
 adb shell mkdir -p /sdcard/Download /sdcard/Documents/Notes
-adb push ci-samples/. /sdcard/Download/
+for i in 1 2 3 4 5 6; do adb shell mkdir -p /sdcard/Download; adb push ci-samples/. /sdcard/Download/ && break; echo "sdcard not ready, retry $i"; sleep 10; done
 adb shell cp /sdcard/Download/github-git-cheat-sheet.md /sdcard/Documents/Notes/
 mkdir -p bulk; for i in $(seq 1 90); do printf "# Note $i\n\nSome text for file $i.\n- one\n- two\n" > bulk/note-$i.md; printf "a,b,c\n$i,2,3\n" > bulk/table-$i.csv; done
-adb push bulk /sdcard/Documents/Bulk
+for i in 1 2 3 4 5 6; do adb shell mkdir -p /sdcard/Documents; adb push bulk /sdcard/Documents/Bulk && break; sleep 10; done
 adb shell appops set $PKG MANAGE_EXTERNAL_STORAGE allow
 adb shell input keyevent KEYCODE_HOME
 adb logcat -c
