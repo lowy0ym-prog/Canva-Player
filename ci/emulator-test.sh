@@ -160,7 +160,9 @@ adb shell am start -a android.intent.action.VIEW -d file:///sdcard/Download/gith
 sleep 1; shot v1_viewer_controls
 sleep 4; python3 ci/ui.py text "GOT IT"; sleep 1; shot v2_viewer_auto_hidden
 need absentdesc "Information"
-adb shell input tap 540 1100; sleep 1; shot v3_viewer_tap_shows
+adb shell input tap 540 1100; sleep 1; shot v3a_tap_does_nothing
+need absentdesc "Information"
+adb shell input swipe 540 150 540 800 250; sleep 1; shot v3_viewer_swipe_shows
 need hasdesc "Information"
 hold desc "Back" hv1_back_pressed
 hold desc "Reload" hv2_reload_pressed
@@ -188,8 +190,8 @@ need absentdesc "Information"
 # touching the page to stop a fling is not a tap
 adb shell input swipe 540 1800 540 300 120; adb shell input tap 540 1000; sleep 1
 need absentdesc "Information"
-# a real tap brings them back
-sleep 1; adb shell input tap 540 1000; sleep 1; shot v9_tap_shows_again
+# a swipe from the top edge brings them back
+sleep 1; adb shell input swipe 540 150 540 800 250; sleep 1; shot v9_tap_shows_again
 need hasdesc "Information"
 adb shell input keyevent KEYCODE_BACK; sleep 1
 check_open md_typeless   -d file:///sdcard/Download/github-git-cheat-sheet.md
@@ -250,7 +252,7 @@ python3 ci/ui.py text "Keep screen on"; sleep 1; shot 09e3_dark_switch
 adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell am start -a android.intent.action.VIEW -d file:///sdcard/Download/github-git-cheat-sheet.md -t text/markdown >/dev/null
 sleep 1; shot 09f_dark_viewer_controls
-sleep 4; python3 ci/ui.py text "GOT IT"; adb shell input tap 540 1100; sleep 1; shot 09g_dark_viewer_tap
+sleep 4; python3 ci/ui.py text "GOT IT"; adb shell input swipe 540 150 540 800 250; sleep 1; shot 09g_dark_viewer_tap
 hold desc "Back" d8_viewer_back_pressed
 hold desc "Information" d9_viewer_info_pressed
 python3 ci/ui.py desc "Quick Tools"; sleep 1.5; shot 09h_dark_quick_tools
