@@ -260,6 +260,18 @@ hold desc "Larger text" d10_grid_cell_pressed
 adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell cmd uimode night no
+# ---- phone on its side
+adb shell settings put system accelerometer_rotation 0
+adb shell settings put system user_rotation 1; sleep 3
+python3 ci/ui.py text "All"; sleep 2; shot 10a_land_all
+python3 ci/ui.py text "Folders"; sleep 2; shot 10b_land_folders
+python3 ci/ui.py text "Favorites"; sleep 2; shot 10c_land_favorites
+python3 ci/ui.py desc "Settings"; sleep 2; shot 10d_land_settings
+adb shell input keyevent KEYCODE_BACK; sleep 1
+adb shell am start -a android.intent.action.VIEW -d file:///sdcard/Download/github-git-cheat-sheet.md -t text/markdown >/dev/null
+sleep 8; shot 10e_land_viewer
+adb shell input keyevent KEYCODE_BACK; sleep 1
+adb shell settings put system user_rotation 0; sleep 2
 
 if adb logcat -d | grep -A12 "FATAL EXCEPTION" | grep -q "$PKG"; then
   echo "::error::App crashed"; adb logcat -d | grep -B2 -A25 "FATAL EXCEPTION" | head -80; fail=1
