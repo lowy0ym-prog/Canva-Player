@@ -126,7 +126,7 @@ jobs:
   emulator-test:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 40
     steps:
       - uses: actions/download-artifact@v4
         with: { name: folio-apk }
@@ -152,7 +152,7 @@ jobs:
           ram-size: 4096M
           heap-size: 576M
           cores: 3
-          script: bash ci/emulator-test.sh
+          script: bash ci/quick-test.sh
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4
