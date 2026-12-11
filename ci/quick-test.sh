@@ -25,8 +25,9 @@ adb logcat -c
 adb shell am start -n $PKG/.MainActivity; sleep 10
 
 tour() { # $1 = prefix
+  adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3
   python3 ci/ui.py text "Folders"; sleep 2; shot ${1}01_folders
-  python3 ci/ui.py text "Bulk"; sleep 3; shot ${1}02_folder_open_top
+  python3 ci/ui.py text "Documents / Bulk" || { echo "::error::cannot open Bulk"; fail=1; }; sleep 3; shot ${1}02_folder_open_top
   adb shell input swipe 540 1500 540 1250 900; sleep 0.4; shot ${1}03_slow_scroll_title_follows
   adb shell input swipe 540 1700 540 400 500 & sleep 0.35; shot ${1}04_fast_scroll_thumb; wait; sleep 1.5; shot ${1}05_thumb_and_bubble_stay
   # drag the thumb with a finger: it must sit exactly under the finger
@@ -41,8 +42,8 @@ tour() { # $1 = prefix
 }
 tour L_
 adb shell am start -a android.intent.action.VIEW -d file:///sdcard/Download/github-git-cheat-sheet.md -t text/markdown >/dev/null
-sleep 9; shot L_11_viewer_hint
-adb shell input swipe 540 2380 540 1700 200; sleep 1; shot L_12_viewer_buttons_back
+sleep 5; python3 ci/ui.py text "GOT IT"; sleep 4; shot L_11_viewer_hint
+adb shell input swipe 540 2300 540 1600 250; sleep 1; shot L_12_viewer_buttons_back
 adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell cmd uimode night yes; sleep 3
 tour D_
