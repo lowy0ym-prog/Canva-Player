@@ -24,6 +24,18 @@ adb shell input keyevent KEYCODE_HOME
 adb logcat -c
 adb shell am start -n $PKG/.MainActivity; sleep 10
 
+# give Favorites and Recent something to show: heart two files, open two files
+prep() {
+  adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3
+  python3 ci/ui.py text "Folders"; sleep 2
+  python3 ci/ui.py text "Documents / Bulk" || { echo "::error::prep cannot open Bulk"; fail=1; }; sleep 3
+  adb shell input tap 458 808; sleep 0.6; adb shell input tap 967 808; sleep 0.8; shot P_01_hearts
+  adb shell input tap 380 1000; sleep 3; adb shell input keyevent KEYCODE_BACK; sleep 1.5
+  adb shell input tap 790 1000; sleep 3; adb shell input keyevent KEYCODE_BACK; sleep 1.5
+  adb shell input keyevent KEYCODE_BACK; sleep 1
+}
+prep
+
 tour() { # $1 = prefix
   adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3
   python3 ci/ui.py text "Folders"; sleep 2; shot ${1}01_folders
@@ -49,9 +61,19 @@ adb shell cmd uimode night yes; sleep 3
 tour D_
 adb shell cmd uimode night no
 adb shell settings put system accelerometer_rotation 0
-adb shell settings put system user_rotation 1; sleep 3
+adb shell wm user-rotation lock 1 2>/dev/null
+adb shell settings put system user_rotation 1; sleep 4
+adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3
 python3 ci/ui.py text "Folders"; sleep 2; shot R_01_land_folders
 python3 ci/ui.py text "All"; sleep 4; shot R_02_land_all
+adb shell input swipe 1200 900 1200 300 900 & sleep 0.5; shot R_03_land_all_scrolling; wait; sleep 0.8
+python3 ci/ui.py text "Favorites"; sleep 2; shot R_04_land_favorites
+python3 ci/ui.py text "Recent"; sleep 2; shot R_05_land_recent
+adb shell am start -a android.intent.action.VIEW -d file:///sdcard/Download/github-git-cheat-sheet.md -t text/markdown >/dev/null
+sleep 5; python3 ci/ui.py text "GOT IT"; sleep 4; shot R_06_land_viewer
+adb shell input swipe 1200 1078 1200 800 250; sleep 1; shot R_07_land_viewer_buttons_back
+adb shell input keyevent KEYCODE_BACK; sleep 1
+adb shell wm user-rotation free 2>/dev/null
 adb shell settings put system user_rotation 0; sleep 2
 if adb logcat -d | grep -A12 "FATAL EXCEPTION" | grep -q "$PKG"; then
   echo "::error::App crashed"; adb logcat -d | grep -B2 -A25 "FATAL EXCEPTION" | head -80; fail=1
