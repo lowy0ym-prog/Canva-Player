@@ -1,0 +1,48 @@
+name: Verify Google Cloud and Firebase Test Lab access
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/google-cloud-auth-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-google-cloud:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud with GitHub OIDC
+        id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: isaac-android-testing
+          workload_identity_provider: projects/735158741714/locations/global/workloadIdentityPools/github-pool/providers/github-provider
+          service_account: github-test-lab@isaac-android-testing.iam.gserviceaccount.com
+
+      - name: Set up Google Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: isaac-android-testing
+
+      - name: Verify the active Google identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          ACTIVE_ACCOUNT="$(gcloud auth list --filter=status:ACTIVE --format='value(account)')"
+          echo "Authenticated account: ${ACTIVE_ACCOUNT}"
+          test "${ACTIVE_ACCOUNT}" = "github-test-lab@isaac-android-testing.iam.gserviceaccount.com"
+          gcloud auth print-access-token >/dev/null
+          echo "Google Cloud OAuth access token obtained successfully."
+
+      - name: Verify Firebase Test Lab catalog access
+        run: |
+          gcloud firebase test android models list --project=isaac-android-testing --limit=1 --format='table(id,name,form)'
